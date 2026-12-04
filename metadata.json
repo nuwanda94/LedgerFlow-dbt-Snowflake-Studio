@@ -1,0 +1,6 @@
+{
+  "name": "LedgerFlow dbt & Snowflake Studio",
+  "description": "Production dbt Core and Snowflake fintech ledger reconciliation repository with live public API ingestion, SQLFluff CI/CD simulator, ZIP export, and GitHub upstream publishing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw_fintech
+    database: "{{ target.database }}"
+    schema: "{{ 'RAW' if target.name != 'ci' else target.schema }}"
+    loader: python_public_api
+    loaded_at_field: ingested_at
+    freshness:
+      warn_after: { count: 24, period: hour }
+      error_after: { count: 48, period: hour }
+    tables:
+      - name: raw_fx_rates
+        description: Daily central bank FX reference rates ingested from api.frankfurter.dev/v2.
+      - name: raw_duckpad_repo_tree
+        description: Recursive repository file inventory ingested from github.com/hugues31/duckpad.

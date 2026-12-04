@@ -1,0 +1,50 @@
+name: Ephemeral PR Schema Cleanup
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+jobs:
+  drop-ephemeral-schema:
+    name: Drop CI_PR Schema in Snowflake
+    runs-on: ubuntu-latest
+    env:
+      DBT_PROFILES_DIR: ./ci_profiles
+      DBT_CI_SCHEMA: CI_PR_${{ github.event.pull_request.number }}
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+      SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+      SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+      DBT_SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/snowflake_cleanup_key.p8
+      DBT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PASSPHRASE }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dbt-snowflake
+        run: pip install -r requirements.txt
+
+      - name: Materialize RSA private key
+        run: |
+          printf '%s
+' "${{ secrets.SNOWFLAKE_PRIVATE_KEY }}" > /tmp/snowflake_cleanup_key.p8
+          chmod 600 /tmp/snowflake_cleanup_key.p8
+
+      - name: Drop ephemeral PR schema
+        run: |
+          dbt deps
+          dbt run-operation drop_pr_schema \
+            --target ci \
+            --args "{\"schema_name\": \"${DBT_CI_SCHEMA}\"}"
+
+      - name: Shred temporary RSA private key
+        if: always()
+        run: rm -f /tmp/snowflake_cleanup_key.p8

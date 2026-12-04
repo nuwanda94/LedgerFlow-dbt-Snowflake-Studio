@@ -1,0 +1,33 @@
+[sqlfluff]
+dialect = snowflake
+templater = dbt
+max_line_length = 100
+sql_file_exts = .sql
+exclude_rules = AM04,ST06
+
+[sqlfluff:templater:dbt]
+project_dir = .
+profiles_dir = ./ci_profiles
+profile = fintech_ledger_dbt
+target = ci
+
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 4
+indented_joins = false
+indented_ctes = false
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:layout:type:comma]
+line_position = trailing

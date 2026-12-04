@@ -1,0 +1,6 @@
+transaction_id,merchant_account_id,currency_code,gross_amount,fee_amount,transaction_status,created_at_utc,settlement_batch_id
+TXN-9001,MCH-US-01,USD,1250.00,36.25,settled,2026-12-01 08:15:00,BATCH-20261201
+TXN-9002,MCH-EU-04,EUR,940.00,27.26,settled,2026-12-01 09:40:00,BATCH-20261201
+TXN-9003,MCH-UK-02,GBP,780.00,22.62,settled,2026-12-01 11:05:00,BATCH-20261201
+TXN-9004,MCH-CA-07,CAD,1600.00,46.40,settled,2026-12-02 14:22:00,BATCH-20261202
+TXN-9005,MCH-JP-03,JPY,185000.00,5365.00,captured,2026-12-02 16:50:00,BATCH-20261202

@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: stg_payment_transactions
+    description: Standardized payment authorization and capture events.
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+      - name: transaction_status
+        tests:
+          - accepted_values:
+              values: ['captured', 'settled', 'refunded', 'pending']
+
+  - name: stg_bank_settlements
+    description: Bank clearinghouse settlement records.
+    columns:
+      - name: settlement_id
+        tests:
+          - unique
+          - not_null
+      - name: transaction_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_payment_transactions')
+              field: transaction_id

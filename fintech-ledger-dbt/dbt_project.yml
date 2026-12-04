@@ -1,0 +1,37 @@
+name: 'fintech_ledger_dbt'
+version: '1.0.0'
+config-version: 2
+
+profile: 'fintech_ledger_dbt'
+
+model-paths: ['models']
+analysis-paths: ['analyses']
+test-paths: ['tests']
+seed-paths: ['seeds']
+macro-paths: ['macros']
+snapshot-paths: ['snapshots']
+
+clean-targets:
+  - 'target'
+  - 'dbt_packages'
+
+vars:
+  fx_base_currency: 'USD'
+  reconciliation_tolerance_usd: 0.05
+
+models:
+  fintech_ledger_dbt:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  fintech_ledger_dbt:
+    +schema: raw
+    +quote_columns: false

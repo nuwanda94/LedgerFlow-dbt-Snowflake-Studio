@@ -1,0 +1,85 @@
+name: dbt Production Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  sqlfluff-gate:
+    name: SQLFluff Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - env:
+          DBT_PROFILES_DIR: ./ci_profiles
+          DBT_CI_SCHEMA: CI_LINT
+        run: |
+          dbt deps
+          sqlfluff lint models/ tests/ --processes 2
+
+  deploy-production:
+    name: Production Ingestion & dbt Build
+    needs: sqlfluff-gate
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DBT_PROFILES_DIR: ./ci_profiles
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+      SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+      SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+      DBT_SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/snowflake_prod_key.p8
+      DBT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PASSPHRASE }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Materialize RSA private key
+        run: |
+          printf '%s
+' "${{ secrets.SNOWFLAKE_PRIVATE_KEY }}" > /tmp/snowflake_prod_key.p8
+          chmod 600 /tmp/snowflake_prod_key.p8
+
+      - name: Ingest live public API feeds into Snowflake RAW
+        run: |
+          python ingestion/ingest_public_api.py \
+            --database "${SNOWFLAKE_DATABASE}_PROD" \
+            --schema "RAW"
+
+      - name: Run dbt deps, source freshness, and production build
+        run: |
+          dbt deps
+          dbt source freshness --target prod
+          dbt build --target prod
+
+      - name: Generate dbt documentation artifact
+        run: dbt docs generate --target prod
+
+      - name: Upload dbt catalog & manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-prod-docs
+          path: |
+            target/manifest.json
+            target/catalog.json
+            target/index.html
+
+      - name: Shred temporary RSA private key
+        if: always()
+        run: rm -f /tmp/snowflake_prod_key.p8
